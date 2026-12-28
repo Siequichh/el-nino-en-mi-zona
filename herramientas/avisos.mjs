@@ -100,16 +100,18 @@ export function calcular(lluviaJson, quebradasJson, distritos) {
   }
 }
 
-async function pedir(url) {
+/** Hasta 3 intentos. Las capas del SENAMHI vienen vacías a ratos: solo se cree que no hay nada si la tercera vez sigue igual. */
+export async function pedir(url, espera = 10_000) {
   for (let i = 1; ; i++) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(60_000) })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      return await r.json()
+      const json = await r.json()
+      if (json.features?.length || i === 3) return json
     } catch (e) {
       if (i === 3) throw new Error(`El SENAMHI no respondió bien (${e.message})`, { cause: e })
-      await new Promise(s => setTimeout(s, 3000 * i))
     }
+    await new Promise(s => setTimeout(s, espera * i))
   }
 }
 

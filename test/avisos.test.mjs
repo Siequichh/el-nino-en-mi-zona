@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calcular, dentro, nivelQuebrada, clave, leerRios } from '../herramientas/avisos.mjs'
+import { calcular, dentro, nivelQuebrada, clave, leerRios, pedir } from '../herramientas/avisos.mjs'
 const cuadro = (a, b) => [[a, a], [b, a], [b, b], [a, b], [a, a]]
 const MOD = 'es probable la activación de quebradas de magnitud moderada', EXT = MOD.replace('moderada', 'extrema')
 const R2 = 'Estar atentos a la información oficial y seguir las instrucciones de las autoridades competentes.'
@@ -39,4 +39,12 @@ test('ríos: nombre, nivel y desborde; un color nuevo falla', () => {
   const [r] = leerRios(fc([{ properties: p }]))
   assert.equal(r.rio, 'La Leche'); assert.equal(r.estacion, 'puente Ñacara'); assert.equal(r.nivel, 4); assert.equal(r.desborde, true)
   assert.throws(() => leerRios(fc([{ properties: { ...p, color_text: 'MORADO' } }])))
+})
+test('pedir: insiste si la capa viene vacía o falla, y se rinde a la tercera', async t => {
+  let n = 0, respuestas
+  t.mock.method(globalThis, 'fetch', async () => { const r = respuestas[n++]; if (!r) throw new Error('sin red'); return Response.json(r) })
+  const probar = rs => { n = 0; respuestas = rs; return pedir('x', 0) }
+  assert.equal((await probar([fc([]), null, fc([1])])).features.length, 1)
+  assert.equal((await probar([fc([]), fc([]), fc([])])).features.length, 0); assert.equal(n, 3)
+  await assert.rejects(probar([null, null, null]), /no respondió bien/)
 })

@@ -29,8 +29,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Pruebas
-        run: node --test "test/*.test.mjs"
       - name: Leer los avisos del SENAMHI
         id: leer
         continue-on-error: true
@@ -42,6 +40,8 @@ jobs:
         env:
           WEB: ${{ steps.pages.outputs.base_url }}
         run: curl -fsS --retry 2 -m 30 "$WEB/datos/avisos.json" -o web/datos/avisos.json || echo '{}' > web/datos/avisos.json
+      - name: Pruebas
+        run: node --test "test/*.test.mjs"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
