@@ -1,0 +1,53 @@
+# Lee los avisos del SENAMHI cada hora y publica la carpeta web/ en GitHub Pages.
+name: Publicar
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 * * * *" # el aviso nuevo sale a la 1 p. m. de Lima (18:00 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.subir.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Pruebas
+        run: node --test "test/*.test.mjs"
+      - name: Leer los avisos del SENAMHI
+        id: leer
+        continue-on-error: true
+        run: npm run avisos
+      - uses: actions/configure-pages@v6
+        id: pages
+      - name: Si no respondió, conservar los avisos ya publicados
+        if: steps.leer.outcome == 'failure'
+        env:
+          WEB: ${{ steps.pages.outputs.base_url }}
+        run: curl -fsS --retry 2 -m 30 "$WEB/datos/avisos.json" -o web/datos/avisos.json || echo '{}' > web/datos/avisos.json
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web
+      - uses: actions/deploy-pages@v5
+        id: subir
+      # La página ya quedó publicada; esto solo hace que GitHub avise por correo.
+      - name: Avisar que falló la lectura
+        if: steps.leer.outcome == 'failure'
+        run: echo "::error::El SENAMHI no respondió. La página sigue en línea, sin avisos nuevos." && exit 1

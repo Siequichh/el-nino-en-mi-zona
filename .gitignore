@@ -1,0 +1,10 @@
+node_modules/
+*.tmp
+*.log
+.env*
+
+# Se genera con npm run avisos y cambia cada día
+web/datos/avisos.json
+
+# Maquetas descartadas, solo en esta PC
+disenos/

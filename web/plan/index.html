@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>El plan de mi familia</title>
+<meta name="description" content="Acuerden dónde encontrarse, armen la mochila y manden el plan por WhatsApp.">
+<meta name="theme-color" content="#20262b">
+<link rel="icon" href="../icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="plan.css">
+</head>
+<body>
+<main>
+<p class="pantalla"><a href="../">Volver a los avisos</a></p>
+<h1>El plan de mi familia</h1>
+<p class="pantalla">Acuérdenlo hoy, antes de que llueva, y mándalo a todos los de tu casa.</p>
+<form>
+  <section class="pantalla">
+    <h2>Si tienen que salir</h2>
+    <label for="punto">Dónde se encuentran</label>
+    <input id="punto" name="punto" maxlength="80" autocomplete="off" aria-describedby="ayuda-punto">
+    <small id="ayuda-punto">Un lugar alto, lejos del río y de la quebrada.</small>
+    <label for="contacto">A quién le avisan que están bien</label>
+    <input id="contacto" name="contacto" maxlength="80" autocomplete="off" aria-describedby="ayuda-contacto">
+    <small id="ayuda-contacto">Nombre y teléfono de alguien que viva en otra zona.</small>
+  </section>
+  <section class="papel">
+    <p>Nos encontramos en <b id="v-punto"></b></p>
+    <p>Avisamos a <b id="v-contacto"></b></p>
+  </section>
+  <section>
+    <h2>La mochila, para 24 horas</h2>
+    <fieldset class="pantalla"><legend>En casa vive</legend>
+      <label><input type="checkbox" name="hay" value="bebe">Un bebé</label>
+      <label><input type="checkbox" name="hay" value="mayor">Un adulto mayor</label>
+      <label><input type="checkbox" name="hay" value="medicinas">Alguien que toma medicinas</label>
+      <label><input type="checkbox" name="hay" value="mascota">Una mascota</label>
+    </fieldset>
+    <p id="falta" class="pantalla" role="status"></p>
+    <ul id="mochila"></ul>
+  </section>
+</form>
+<div class="acciones pantalla">
+  <a id="enviar" class="principal" target="_blank" rel="noopener">Enviar el plan por WhatsApp</a>
+  <button id="imprimir" class="segundo">Imprimir plan</button>
+  <p id="guardado">Lo que escribas queda guardado en este celular.</p>
+  <button id="borrar" class="enlace">Borrar mis datos</button>
+</div>
+<section id="caja-escala">
+  <h2>Qué hacemos en cada aviso</h2>
+  <dl id="escala"></dl>
+</section>
+<section>
+  <h2>Teléfonos</h2>
+  <p>Bomberos <b>116</b>, Policía <b>105</b>, SAMU <b>106</b>. Si no entran las llamadas, marquen 119: opción 1 para dejar un mensaje de voz y opción 2 para escucharlo.</p>
+  <p class="fuente">Con pasos del Plan Familiar de Emergencia de INDECI y avisos del SENAMHI. Qué paso va en cada color lo decidimos nosotros. No reemplaza a las autoridades.</p>
+</section>
+</main>
+<script type="module" src="plan.js"></script>
+</body>
+</html>
