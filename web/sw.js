@@ -1,5 +1,5 @@
 // Guarda la app para abrirla sin internet. Primero la red (4 s), si no la copia guardada.
-const CACHE = 'avisos-v2'
+const CACHE = 'avisos-v3'
 const ARCHIVOS = ['./', 'estilo.css', 'app.js', 'avisos.js', 'plan/', 'plan/plan.js', 'plan/plan.css', 'icono.svg', 'manifest.webmanifest', 'fonts/archivo.woff2', 'datos/distritos.json', 'datos/avisos.json']
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('avisos-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))

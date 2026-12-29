@@ -36,7 +36,7 @@ fieldset :focus-visible+span{outline:4px solid #1a57c9;outline-offset:-4px}
 #clave span{padding:2px 8px}
 #fallo{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--papel);padding:10px 14px;border-radius:4px;text-align:center;width:max-content;max-width:80%}
 
-#buscar,#hacer,#rios,#vecinos,footer{padding:24px 18px 0}
+#buscar,#hacer,#rios,#lugares,#vecinos,footer{padding:24px 18px 0}
 h1{font-size:2.125rem;line-height:1.05;font-weight:700}
 h2{font-size:1.375rem;line-height:1.25;font-weight:700;margin-bottom:8px}
 #buscar h1{margin-bottom:20px}#buscar label{display:block;font-weight:600;margin:20px 0 6px}
@@ -62,10 +62,16 @@ small{display:block;font-size:.9375rem}
 #ya h2{color:var(--amarillo);font-size:1.375rem;margin-bottom:4px}#ya p+p{margin-top:8px}
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 18px 0}
 nav a{border:1px solid var(--tinta);border-radius:4px;padding:8px 10px;text-decoration:none;font-size:.9375rem}nav b{display:block;font-size:1.625rem;line-height:1.1}
-#rios li,#vecinos button{display:grid;grid-template-columns:1fr auto 3.6rem;gap:10px;align-items:center;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--linea);background:none;text-align:left}
-#rios i,#vecinos i{font-style:normal;font-size:.875rem;font-weight:600;padding:2px 8px;border-radius:3px}
+#rios li,#lugares li,#vecinos button{display:grid;grid-template-columns:1fr auto 3.6rem;gap:10px;align-items:center;width:100%;min-height:56px;padding:10px 0;border:0;border-top:1px solid var(--linea);background:none;text-align:left}
+#lugares ul{margin:8px 0}#lugares li:has(.km:empty){grid-template-columns:1fr auto}#lugares .km:empty{display:none}
+#rios i,#lugares i,#vecinos i{font-style:normal;font-size:.875rem;font-weight:600;padding:2px 8px;border-radius:3px}
 .km{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-#zona>.principal{width:auto;margin:28px 18px 12px}#zona>p{padding:0 18px}#zona>p a{display:inline-block;padding:10px 0}
+/* Franja pegada abajo hasta que se llega a su sitio. En rojo no se pega: primero, qué hacer. */
+#familia{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:20px;padding:12px 18px;background:var(--tierra);border-block:2px solid var(--tinta)}
+#familia h2{font-size:1.1875rem;margin:0}#familia p{font-size:.9375rem}#familia .principal{width:auto;min-height:48px;padding:12px 16px;font-size:1rem;white-space:nowrap}
+#aviso.rojo~#familia,#familia.listo{position:static}
+html,main{scroll-padding-bottom:100px}
+#zona>.principal{width:auto;margin:28px 18px 12px}
 footer{padding-bottom:32px;font-size:.9375rem}footer p+p{margin-top:8px}
 .nota{background:var(--amarillo);padding:12px 16px;margin:16px}
 @media(hover:hover){#resultados button:hover,#vecinos button:hover{background:#f0eee4}}

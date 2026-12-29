@@ -21,7 +21,7 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.subir.outputs.page_url }}
@@ -40,7 +40,10 @@ jobs:
         if: steps.leer.outcome == 'failure'
         env:
           WEB: ${{ steps.pages.outputs.base_url }}
-        run: curl -fsS --retry 2 -m 30 "$WEB/datos/avisos.json" -o web/datos/avisos.json || echo '{}' > web/datos/avisos.json
+        run: |
+          curl -fsS --retry 2 -m 30 "$WEB/datos/avisos.json" -o web/datos/avisos.json || echo '{}' > web/datos/avisos.json
+          mkdir -p web/datos/lugares
+          for d in $(seq -w 1 25); do curl -fsS -m 30 "$WEB/datos/lugares/$d.json" -o "web/datos/lugares/$d.json" || true; done
       - name: Pruebas
         run: node --test "test/*.test.mjs"
       - uses: actions/upload-pages-artifact@v5

@@ -5,6 +5,7 @@ node_modules/
 
 # Se genera con npm run avisos y cambia cada día
 web/datos/avisos.json
+web/datos/lugares/
 
 # Maquetas descartadas, solo en esta PC
 disenos/

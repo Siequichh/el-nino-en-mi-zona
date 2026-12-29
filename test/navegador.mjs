@@ -8,10 +8,11 @@ import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 const web = fileURLToPath(new URL('../web', import.meta.url)), salida = process.argv[2]
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
-let avisos = null
+let avisos = null, lugares = null
 const srv = createServer((q, r) => {
   const p = new URL(q.url, 'http://x').pathname
   if (p.endsWith('avisos.json') && avisos) return r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(avisos))
+  if (/lugares\/\d+\.json$/.test(p) && avisos) return r.writeHead(lugares ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(lugares))
   const f = normalize(join(web, p.endsWith('/') ? p + 'index.html' : p))
   if (!f.startsWith(web) || !existsSync(f)) return r.writeHead(404).end()
   r.writeHead(200, { 'content-type': mime[extname(f)] ?? 'text/plain' }).end(readFileSync(f))
@@ -21,7 +22,7 @@ const url = `http://127.0.0.1:${srv.address().port}/`
 const exe = [process.env.NAVEGADOR, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(x => x && existsSync(x))
 const perfil = mkdtempSync(join(tmpdir(), 'plan-'))
 const nav = spawn(exe, ['--headless=new', '--disable-gpu', '--remote-debugging-port=0', `--user-data-dir=${perfil}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
-const limite = setTimeout(() => { console.error('Se pasó de 60 s'); nav.kill(); process.exit(1) }, 60_000)
+const limite = setTimeout(() => { console.error('Se pasó del tiempo'); nav.kill(); process.exit(1) }, salida ? 110_000 : 60_000)
 const ws0 = await new Promise(ok => { let b = ''; nav.stderr.on('data', d => { b += d; const m = /ws:\/\/\S+/.exec(b); if (m) ok(m[0]) }) })
 const pag = (await (await fetch(`http://${new URL(ws0).host}/json`)).json()).find(t => t.type === 'page')
 const ws = new WebSocket(pag.webSocketDebuggerUrl); await new Promise(ok => ws.onopen = ok)
@@ -61,20 +62,35 @@ try {
   // Hora de Lima: el aviso rige de 1 p. m. a 1 p. m.
   const hoy = new Date(Date.now() - 18 * 3600_000).toISOString().slice(0, 10)
   const caso = (v, o = {}) => ({ obtenido_en: new Date().toISOString(), fecha_lluvia: hoy, fecha_quebradas: hoy, distritos: { 200401: v, 200405: [4, 4] }, rios: [{ rio: 'Piura', estacion: 'Tambogrande', nivel: 4, lat: -4.9369, lon: -80.3437, medido: new Date().toISOString(), desborde: true }], ...o })
-  for (const [nom, a, texto] of [['rojo', caso([4, 4]), 'Aviso rojo'], ['naranja', caso([3, 1]), 'Aviso naranja'], ['amarillo', caso([1, 2]), 'Aviso amarillo'], ['sin', caso([1, 1]), 'Sin aviso'], ['viejo', caso([1, 1], { fecha_lluvia: '2026-01-01' }), 'No tenemos el aviso'], ['roto', { distritos: 5 }, 'No tenemos el aviso']]) {
+  const lista = (o = {}) => ({ fecha: hoy, faltan: [], distritos: { 200401: [...Array(7)].map((_, i) => ['colegio', `1435${i} <b>San José</b>`, i ? 2 : 4, -5.1, -80.1]) }, ...o })
+  lugares = lista()
+  for (const [nom, a, texto] of [['rojo', caso([4, 4]), 'Aviso rojo'], ['naranja', caso([3, 1]), 'Aviso naranja'], ['amarillo', caso([1, 2]), 'Aviso amarillo'], ['sin', caso([1, 1]), 'Sin aviso'], ['viejo', caso([1, 1], { fecha_lluvia: '2026-01-01' }), 'El aviso venció el '], ['roto', { distritos: 5 }, 'No tenemos el aviso']]) {
     avisos = a; await ir(); await hasta(`document.getElementById('titulo').textContent.startsWith(${JSON.stringify(texto)})`)
     await cabe(nom); await hasta('document.getElementById("fallo").hidden')
     assert.equal(await js('document.getElementById("whatsapp").hidden'), nom === 'viejo' || nom === 'roto')
     if (nom === 'rojo') { assert.match(await js('document.getElementById("rios").innerText'), /Tambogrande[^]*Puede desbordarse/); assert.ok(await js('document.getElementById("titulo").getBoundingClientRect().bottom<innerHeight'), 'el aviso no se ve sin bajar') }
     if (nom === 'naranja') assert.equal(await js('document.querySelector("[name=capa]:checked").value'), 'lluvia')
+    const alaVista = await js('document.getElementById("familia").getBoundingClientRect().bottom<=innerHeight+1')
+    if (nom !== 'rojo') assert.ok(alaVista, 'el plan familiar no se ve sin bajar'); else assert.equal(await js('getComputedStyle(document.getElementById("familia")).position'), 'static')
     await foto(`2-${nom}.png`)
   }
+
+  // Lugares en riesgo: cinco y luego todos; si falta una capa o el archivo, lo dice
+  const mapaAntes = mapa; mapa = 'ok'; await cdp('Emulation.setCPUThrottlingRate', { rate: 1 })
+  const verLug = async (l, texto) => { lugares = l; avisos = caso([4, 4]); await ir(); await hasta(`${texto}.test(document.getElementById('lugares').innerText)`) }
+  await verLug(lista(), '/14350 <b>San José/'); assert.equal(await js('document.querySelectorAll("#lugares li").length'), 5)
+  await js('document.getElementById("lugares-todos").click()'); assert.equal(await js('document.querySelectorAll("#lugares li").length'), 7); assert.ok(await js('document.getElementById("lugares-todos").hidden')); await cabe('los lugares')
+  await verLug(lista({ faltan: ['colegio'], distritos: {} }), '/No sabemos[^]*No pudimos leer: colegios/')
+  await verLug(lista({ fecha: '2026-01-01' }), '/No pudimos leer la lista/')
+  // En un departamento nunca visto no hay copia guardada: tiene que decirlo sin romperse
+  lugares = null; avisos = caso([4, 4], { distritos: { 150101: [4, 4] } }); await ir(url + '?zona=150101'); await hasta(`/No pudimos leer la lista/.test(document.getElementById('lugares').innerText)`)
+  avisos = caso([4, 4]); await ir(url + '?zona=200401'); mapa = mapaAntes; lugares = lista(); errores.splice(0, errores.length, ...errores.filter(e => !/404.*lugares/.test(e)))
 
   // Si el aviso cambia con la página abierta, el mapa cambia junto con el botón
   avisos = caso([4, 4]); await ir(); await hasta('/huaicos/.test(document.getElementById("capa").alt)')
   avisos = caso([3, 1]); await js('document.dispatchEvent(new Event("visibilitychange"))'); await hasta('/lluvia/.test(document.getElementById("capa").alt)')
 
-  avisos = caso([4, 4]); await cdp('Emulation.setCPUThrottlingRate', { rate: 1 })
+  avisos = caso([4, 4])
   if (salida) { avisos = null; await ancho(1280, 800); await ir(); await hasta('document.getElementById("fallo").hidden'); await new Promise(s => setTimeout(s, 2500)); await foto('3-pc.png', true); await ancho(390, 844); await ir(); await hasta('document.getElementById("fallo").hidden'); await new Promise(s => setTimeout(s, 2500)); await foto('3-celular.png'); await foto('3-primera.png', true); avisos = caso([4, 4]); await ancho(360, 740) }
 
   // Ubicación: concedida, negada y fuera del país
@@ -101,7 +117,7 @@ try {
   assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 1, 'la hoja impresa no cabe en una página')
 
   // Sin internet: avisos, mapa y plan
-  await ir(); await js('navigator.serviceWorker.ready.then(()=>1)'); await ir(); srv.closeAllConnections(); await new Promise(ok => srv.close(ok)); mapa = 'caido'
+  await ir(); assert.equal(await js('document.querySelector("#familia a").textContent'), 'Ver el plan'); await js('navigator.serviceWorker.ready.then(()=>1)'); await ir(); srv.closeAllConnections(); await new Promise(ok => srv.close(ok)); mapa = 'caido'
   await ir(); await hasta('document.getElementById("titulo").textContent==="Aviso rojo"'); assert.ok(await js('document.fonts.check("16px Archivo")'))
   await cdp('Page.navigate', { url: url + 'plan/' }); await hasta('document.querySelectorAll("#escala dt").length===6'); console.log('abre sin internet: sí')
   assert.deepEqual(errores.filter(e => !/ERR_CONNECTION_(REFUSED|FAILED)/.test(e)), [], 'errores en consola')

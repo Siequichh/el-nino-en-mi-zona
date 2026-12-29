@@ -1,10 +1,10 @@
-import { estado, conRio, causa, dia, reloj, PASOS, COLOR, cercanos, riosCerca, buscar, recuadro, mensaje, nombre } from './avisos.js'
+import { estado, conRio, causa, dia, reloj, PASOS, COLOR, cercanos, riosCerca, lugaresDe, buscar, recuadro, mensaje, nombre } from './avisos.js'
 const $ = id => document.getElementById(id), CLAVE = 'avisos-cerca'
 const el = (tag, props = {}, ...hijos) => { const n = Object.assign(document.createElement(tag), props); n.append(...hijos); return n }
 const leer = async u => { const r = await fetch(u, { signal: AbortSignal.timeout?.(20_000) }); if (!r.ok) throw new Error(r.status); return r.json() }
 const memoria = { get: () => { try { return localStorage.getItem(CLAVE) } catch { return null } }, set: v => { try { localStorage.setItem(CLAVE, v) } catch { /* sin permiso: la zona queda en la dirección */ } } }
 
-let distritos = [], avisos = null, zona = null, yo = null, alto = .3
+let distritos = [], avisos = null, lugares = null, zona = null, yo = null, alto = .3
 
 // --- Mapa: imágenes que dibuja el propio SENAMHI (WMS, de acceso libre) ---
 const WMS = 'https://idesep.senamhi.gob.pe/geoserver/wms?service=WMS&version=1.1.1&request=GetMap&styles=&srs=EPSG:4326&format=image/png&transparent=true'
@@ -69,7 +69,7 @@ $('alejar').onclick = () => { alto = Math.min(3, alto * 1.8); verMapa() }
 let espera; addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(verMapa, 250) })
 
 // --- Zona elegida ---
-const fila = (texto, detalle, nivel, km) => [el('span', {}, el('b', { textContent: texto }), el('small', { textContent: detalle })), el('i', { className: COLOR[nivel], textContent: COLOR[nivel] }), el('span', { className: 'km', textContent: `${Math.max(1, Math.round(km))} km` })]
+const fila = (texto, detalle, nivel, km) => [el('span', {}, el('b', { textContent: texto }), el('small', { textContent: detalle })), el('i', { className: COLOR[nivel], textContent: COLOR[nivel] }), el('span', { className: 'km', textContent: km === null ? '' : `${Math.max(1, Math.round(km))} km` })]
 function verZona() {
   const c = zona[4] === null ? null : yo ?? { lat: zona[4], lon: zona[5] }
   const rios = c ? riosCerca(avisos, c.lat, c.lon) ?? [] : [], fijo = t => t.replace(/ ([ap])\. m\./g, '\u00a0$1.\u00a0m.')
@@ -81,8 +81,9 @@ function verZona() {
     $('causa').textContent = e.tipo === 'aviso' ? fijo(causa(e, hasta)) : fijo(`El SENAMHI no anuncia lluvia peligrosa ni huaicos ${hasta}`)
     $('leido').textContent = fijo(`Leído ${dia(e.obtenido)} ${reloj(e.obtenido)}`)
   } else {
-    $('titulo').textContent = 'No tenemos el aviso escrito'
-    $('causa').textContent = 'Mira de qué color está tu zona en el mapa, que viene directo del SENAMHI.'
+    const vencio = e.vence <= Date.now()
+    $('titulo').textContent = vencio ? fijo(`El aviso venció ${dia(e.vence)} ${reloj(e.vence)}`.replace(' hoy', '')) : 'No tenemos el aviso escrito'
+    $('causa').textContent = (vencio ? 'Esperamos el nuevo del SENAMHI. Mientras tanto, mira' : 'Mira') + ' de qué color está tu zona en el mapa, que viene directo del SENAMHI.'
     $('leido').textContent = e.obtenido ? `Lo último que leímos fue ${dia(e.obtenido)} ${reloj(e.obtenido)}` : ''
   }
   $('leido').append(' ', el('a', { href: 'https://observatorio.senamhi.gob.pe/gestion-riesgo-desastres/activacion-quebradas', textContent: 'Ver aviso oficial' }))
@@ -93,17 +94,48 @@ function verZona() {
   const vec = c && sabe ? cercanos(distritos, c.lat, c.lon).filter(v => v.d !== zona && v.km < 60).map(v => ({ ...v, e: estado(avisos, v.d[0]) })).filter(v => v.e.tipo === 'aviso').slice(0, 5) : []
   $('vecinos').hidden = !vec.length
   $('vecinos').lastElementChild.replaceChildren(...vec.map(v => el('li', {}, el('button', { onclick: () => elegir(v.d) }, ...fila(v.d[3], causa(v.e), v.e.nivel, v.km)))))
+  verLugares(sabe); verFamilia()
   $('whatsapp').hidden = !sabe
   if (sabe) $('whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(mensaje(zona, e, location.protocol === 'https:' ? location.href : ''))
   if (sabe && !document.querySelector('[name=capa][data-tocada]')) document.querySelector(`[name=capa][value=${e.quebrada < 2 && e.lluvia >= 2 ? 'lluvia' : 'quebradas'}]`).checked = true
 }
+function verFamilia() {
+  let listo = false
+  try { listo = !!JSON.parse(localStorage.getItem('plan-familia'))?.punto } catch { /* sin permiso o dañado: se invita a armarlo */ }
+  const [t, p, b] = listo ? ['Tu familia ya tiene un plan', 'Está guardado en este equipo.', 'Ver el plan'] : ['¿Tu familia tiene un plan?', 'Dónde encontrarse, a quién avisar y qué llevar.', 'Armar el plan']
+  $('familia').className = listo ? 'listo' : ''
+  $('familia').querySelector('h2').textContent = t; $('familia').querySelector('p').textContent = p; $('familia').querySelector('a').textContent = b
+}
+const TIPO = { poblado: ['Centro poblado', 'poblados'], salud: ['Establecimiento de salud', 'establecimientos de salud'], colegio: ['Colegio', 'colegios'] }
+let todos = false
+function verLugares(sabe) {
+  // lugares: null mientras se baja, false si no se pudo leer
+  const ls = lugaresDe(lugares, avisos, zona[0], yo), faltan = ls ? lugares.faltan.map(t => TIPO[t][1]) : []
+  $('lugares').hidden = !sabe || lugares === null || ls?.length === 0 && !faltan.length
+  if ($('lugares').hidden) return
+  $('lugares-nota').textContent = !ls ? 'No pudimos leer la lista de lugares en riesgo.'
+    : `${ls.length ? 'El SENAMHI avisa de posibles huaicos en estos lugares.' : 'No sabemos si hay lugares en riesgo.'}${faltan.length ? ` No pudimos leer: ${faltan.join(' y ')}.` : ''}`
+  $('lugares-lista').replaceChildren(...(ls ?? []).slice(0, todos ? undefined : 5).map(l => el('li', {}, ...fila(l.nombre, TIPO[l.tipo][0], l.nivel, l.km))))
+  $('lugares-todos').hidden = todos || !(ls?.length > 5)
+  $('lugares-todos').textContent = `Ver los ${ls?.length} lugares`
+}
+$('lugares-todos').onclick = () => { todos = true; verLugares(true); const sexto = $('lugares-lista').children[5]; sexto.tabIndex = -1; sexto.focus() }
+async function traerLugares() {
+  const d = zona[0], l = await leer(`datos/lugares/${d.slice(0, 2)}.json`).catch(() => false)
+  if (zona[0] !== d) return
+  // Si falla al refrescar se conserva la lista anterior; lugaresDe() la descarta si es de otro día.
+  lugares = l || lugares || false
+  verZona()
+}
 function elegir(d, aqui = null) {
+  if (zona?.[0].slice(0, 2) !== d[0].slice(0, 2)) lugares = null
+  todos = false
   zona = d; yo = aqui; alto = .3; callar()
   memoria.set(d[0]); history.replaceState(null, '', `?zona=${d[0]}`)
   $('lugar').textContent = nombre(d); document.title = `El Niño en ${d[3]}`
   $('buscar').hidden = true; $('zona').hidden = false; $('cambiar').hidden = false
   document.body.classList.add('con-zona')
-  verZona(); verMapa(); scrollTo(0, 0); document.querySelector('main').scrollTop = 0
+  verZona(); verMapa(); traerLugares(); scrollTo(0, 0); document.querySelector('main').scrollTop = 0
 }
 function verBuscar() {
   callar(); $('buscar').hidden = false; $('zona').hidden = true; $('cambiar').hidden = true; $('volver').hidden = !zona
@@ -152,7 +184,7 @@ async function traerAvisos() {
   try { avisos = await leer('datos/avisos.json') } catch { /* se conserva lo último; estado() decide si aún vale */ }
   if (!zona || $('zona').hidden) return
   const antes = capa()
-  verZona()
+  verZona(); traerLugares()
   if (capa() !== antes) verMapa()
 }
 await Promise.all([

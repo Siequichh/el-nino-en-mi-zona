@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { estado, conRio, causa, dia, reloj, buscar, cercanos, riosCerca, recuadro, mensaje } from '../web/avisos.js'
+import { estado, conRio, causa, dia, reloj, buscar, cercanos, riosCerca, lugaresDe, recuadro, mensaje } from '../web/avisos.js'
 const ds = JSON.parse(readFileSync(new URL('../web/datos/distritos.json', import.meta.url)))
 const T = Date.parse('2026-12-28T22:41:00Z') // 5:41 p. m. en Lima
 const base = { obtenido_en: '2026-12-28T22:00:00Z', fecha_lluvia: '2026-12-28', fecha_quebradas: '2026-12-28', distritos: { a: [2, 4], b: [1, 1], c: [null, 1], d: [null, 3] } }
@@ -13,6 +13,7 @@ test('nivel: gana el más alto; "sin aviso" exige las dos capas', () => {
 test('vale hasta la 1 p. m. del día siguiente y ni un minuto más', () => {
   const fin = Date.parse('2026-12-29T18:00:00Z')
   assert.equal(estado(base, 'a', fin - 1).tipo, 'aviso'); assert.equal(estado(base, 'a', fin).tipo, 'viejo')
+  assert.equal(estado(base, 'a', fin).vence, fin)
   assert.equal(estado({ ...base, fecha_quebradas: '2026-12-27' }, 'a', T).tipo, 'viejo')
   assert.equal(estado({ ...base, obtenido_en: '2026-12-30T00:00:00Z' }, 'a', T).tipo, 'viejo')
 })
@@ -41,6 +42,12 @@ test('cerca: distancias, ríos caducan a las 6 horas, el mapa no lleva la posici
   const a = { ...base, rios: [{ rio: 'Piura', lat: -5.11, lon: -80.17, nivel: 3 }, { rio: 'Lejos', lat: -12, lon: -77, nivel: 4 }] }
   assert.deepEqual(riosCerca(a, -5.1, -80.16, T).map(r => r.rio), ['Piura']); assert.equal(riosCerca(a, -5.1, -80.16, T + 6 * 3600_000), null)
   const [x0, y0, x1, y1] = recuadro(-5.09721, -80.16034, .3, 1); assert.equal(((y0 + y1) / 2).toFixed(5), '-5.10000'); assert.equal(((x0 + x1) / 2).toFixed(5), '-80.16000')
+})
+test('lugares: primero el más grave y luego el más cercano; de otro día o sin leer = null', () => {
+  const l = { fecha: '2026-12-28', faltan: [], distritos: { a: [['colegio', 'Lejos', 3, -6, -80], ['salud', 'Cerca', 3, -5.1, -80], ['poblado', 'Grave', 4, -9, -80]] } }
+  assert.deepEqual(lugaresDe(l, base, 'a', { lat: -5, lon: -80 }).map(x => x.nombre), ['Grave', 'Cerca', 'Lejos'])
+  assert.equal(lugaresDe(l, base, 'a')[0].km, null); assert.deepEqual(lugaresDe(l, base, 'b'), [])
+  assert.equal(lugaresDe({ ...l, fecha: '2026-12-27' }, base, 'a'), null); assert.equal(lugaresDe(false, base, 'a'), null); assert.equal(lugaresDe(l, null, 'a'), null)
 })
 test('el service worker guarda archivos que existen', () => {
   const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8')

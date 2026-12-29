@@ -7,8 +7,9 @@
 ![Aviso rojo en Chulucanas, Piura, con el mapa de quebradas y los pasos a seguir](docs/captura.png)
 
 - Mapa en vivo del SENAMHI, con huaicos, lluvia y ríos con aviso.
+- Lista de poblados, colegios y establecimientos de salud en riesgo en tu distrito, según el SENAMHI.
 - Botón para escuchar el aviso y otro para enviarlo por WhatsApp.
-- Plan familiar para llenar, enviar o imprimir.
+- Plan familiar, a la vista en la misma página, para llenar, enviar o imprimir.
 - Se puede abrir sin internet después de la primera visita.
 - Sin cuentas ni anuncios. Lo que escribes se queda en tu celular.
 
@@ -24,13 +25,15 @@ npm run dev      # abre http://localhost:3000
 npm test         # pruebas; usa Edge o Chrome
 ```
 
-Está hecha en HTML, CSS y JavaScript, sin dependencias. La página está en `web/` y el lector de avisos en `herramientas/`. GitHub Actions lee los avisos cada hora y publica la página.
+Está hecha en HTML, CSS y JavaScript, sin dependencias. La página está en `web/` y el lector de avisos en `herramientas/`. GitHub Actions lee los avisos varias veces por hora y publica la página.
 
 ## Lo que conviene saber
 
 - El color es el más alto del distrito. El mapa muestra qué partes tienen quebradas peligrosas.
 - La lluvia se mira en la capital del distrito. En 19 distritos sin coordenadas no se sabe.
 - La capa de quebradas del SENAMHI ya no trae el nivel, así que se deduce de su texto. Si el texto cambia, la lectura falla en vez de adivinar.
+- La capa de quebradas por distrito se queda corta, sobre todo en distritos nuevos. Por eso un solo lugar en riesgo sube el color de su distrito.
+- La lista de lugares no es completa: que un lugar no salga no significa que sea seguro. Si no se pudo leer, ningún distrito dice "Sin aviso".
 - Si un dato falta o ya venció, la página lo dice. Nunca muestra "Sin aviso" por falta de datos.
 - Un río en naranja o rojo a menos de 15 km sube el aviso de la zona. Esa distancia la elegimos nosotros.
 - No muestra huaicos ya ocurridos ni avisos de los próximos días.

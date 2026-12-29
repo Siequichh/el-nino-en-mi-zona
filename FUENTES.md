@@ -43,5 +43,7 @@ Boletín: INDECI/COEN, *Aviso de corto plazo ante posible activación de quebrad
 - 105, 106 y 116: [Infobae, junio de 2026](https://www.infobae.com/peru/2026/06/26/numeros-de-emergencia-en-peru-cuando-llamar-a-la-policia-bomberos-samu-linea-100-y-911/).
 - Mensajes de voz del 119: p. 15 y 16. El MTC confirmó el servicio [en agosto de 2026](https://elperuano.pe/noticia/302159-sabes-como-usar-la-linea-119-ante-un-sismo-mtc-recuerda-este-servicio-gratuito): opción 1 para grabar y 2 para escuchar. La hoja solo dice eso. **Falta una llamada de prueba.**
 - Un río en naranja o rojo a menos de 15 km sube el aviso de la zona: nuestro. "Puede desbordarse" sale solo si el SENAMHI habla de desborde.
+- Lugares en riesgo: capas `ccpp_filter`, `eess_filter` e `iiee_filter` del SENAMHI. Subir el color del distrito con un solo lugar: nuestro. El 29 de diciembre de 2026 corregía 20 distritos, 10 de ellos "sin aviso".
+- Cuentas en X: las de SENAMHI e INDECI están enlazadas en sus páginas de gob.pe; la del COEN se presenta como oficial de INDECI y enlaza a su web.
 - La página no marca paso por paso lo que es nuestro: lo dice en general al pie. El detalle está aquí.
 - No pusimos el 115: las fuentes no coinciden sobre el número de Defensa Civil.

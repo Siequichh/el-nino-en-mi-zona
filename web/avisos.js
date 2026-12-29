@@ -10,7 +10,7 @@ export function estado(a, id, ahora = Date.now()) {
   const obtenido = Date.parse(a?.obtenido_en), inicio = Date.parse(`${a?.fecha_lluvia}T18:00:00Z`)
   if (!a?.distritos || !Number.isFinite(obtenido) || !Number.isFinite(inicio)) return { tipo: 'sin-datos' }
   const vence = Math.min(inicio, a.fecha_quebradas ? Date.parse(`${a.fecha_quebradas}T18:00:00Z`) : Infinity) + 24 * HORA
-  if (!(ahora < vence) || obtenido > ahora + HORA) return { tipo: 'viejo', obtenido }
+  if (!(ahora < vence) || obtenido > ahora + HORA) return { tipo: 'viejo', obtenido, vence }
   const [lluvia = null, quebrada = null] = a.distritos[id] ?? []
   const nivel = Math.max(lluvia ?? 0, quebrada ?? 0)
   // Con una capa sin leer solo se puede afirmar lo malo, nunca que "no hay aviso".
@@ -67,6 +67,13 @@ export const cercanos = (distritos, lat, lon) => distritos.filter(d => d[4] !== 
 export function riosCerca(a, lat, lon, ahora = Date.now()) {
   if (!a?.rios || !(ahora - Date.parse(a.obtenido_en) < 6 * HORA)) return null
   return a.rios.map(r => ({ ...r, km: km(lat, lon, r.lat, r.lon) })).filter(r => r.km < 100).sort((x, y) => x.km - y.km)
+}
+
+/** Lugares en riesgo del distrito, el más grave primero y luego el más cercano. null = no se sabe (no se leyó o es de otro día). */
+export function lugaresDe(l, a, id, aqui = null) {
+  if (!l?.distritos || !a || l.fecha !== (a.fecha_quebradas ?? a.fecha_lluvia)) return null
+  return (l.distritos[id] ?? []).map(([tipo, nombre, nivel, lat, lon]) => ({ tipo, nombre, nivel, km: aqui && km(aqui.lat, aqui.lon, lat, lon) }))
+    .sort((x, y) => y.nivel - x.nivel || (aqui ? x.km - y.km : x.nombre.localeCompare(y.nombre, 'es')))
 }
 
 // Cómo llama la gente a su zona cuando no es el nombre del distrito.
