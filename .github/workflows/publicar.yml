@@ -1,11 +1,12 @@
-# Lee los avisos del SENAMHI cada hora y publica la carpeta web/ en GitHub Pages.
+# Lee los avisos del SENAMHI varias veces por hora y publica la carpeta web/ en GitHub Pages.
 name: Publicar
 
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 * * * *" # el aviso nuevo sale a la 1 p. m. de Lima (18:00 UTC)
+    # GitHub retrasa u omite muchas corridas programadas: se piden 4 por hora para que alguna salga.
+    - cron: "7,22,37,52 * * * *" # el aviso nuevo sale a la 1 p. m. de Lima (18:00 UTC)
   workflow_dispatch:
 
 permissions:
